@@ -36,14 +36,14 @@ The tutorial connects a local LangChain and Ollama agent to a FastMCP tool serve
 | 🧩 Implemented extension | 🤗 Hugging Face MCP | Run the agent with `--huggingface` and ask it to search the public Hub for `bert-base-uncased`. | With both public servers enabled on Windows, Qwen called `hub_repo_search` with a model filter and limit of one, then returned `google-bert/bert-base-uncased`. |
 | 🧩 Implemented extension | 🔌 Streamable HTTP server | Start the server with `--http` and connect the agent with `--http-url`. | On Windows, the agent discovered four tools at `http://127.0.0.1:8001/mcp` and quoted the note returned by `read_note`. Direct adapter checks also exercised CI evidence over HTTP. |
 | 🧩 Implemented extension | 🔐 Windows-to-WSL2 SSH tunnel | Run FastMCP in Ubuntu and connect from Windows through SSH. | The Ubuntu note was retrieved with the tunnel available. The same URL failed when it was unavailable. See [tunnel verification](#-windows-to-wsl2-tunnel-verification). |
-| 🟠 Planned extension | 🖥️ Separate physical machine | Run FastMCP on a second machine and connect from Windows through SSH. | Pending access to a second machine. See the [two-machine runbook](#-run-on-another-machine). |
+| 🧩 Verified extension | 🟢 🖥️ Separate physical machine | Windows agent connects through SSH to FastMCP on Arch Linux. | Three tests passed on Arch. The Windows agent retrieved the Arch note with the tunnel open and failed before discovery after it closed. [Verification report](docs/PHYSICAL_MACHINE_VERIFICATION_20261208.md). |
 | 🧩 Implemented extension | 🧪 BRI evidence | Ask for a known or unknown run ID. | The Windows agent cited the known run and reported a missing record for an unknown run. |
 
 <a id="deployment-roadmap"></a>
 
 ### 🗺️ Deployment roadmap
 
-![Deployment roadmap with verified local stdio and Windows-to-WSL2 HTTP, and a pending two-machine check](docs/assets/deployment-roadmap.svg)
+![Deployment roadmap with verified local stdio and Windows-to-WSL2 HTTP, and the verified Windows-to-Arch two-machine check](docs/assets/deployment-roadmap.svg)
 
 <a id="architecture"></a>
 
@@ -158,7 +158,7 @@ flowchart LR
 
 ### 🖥️ Run on another machine
 
-**🟠 Status: pending access to a second physical machine.** The planned test keeps Ollama and the agent on Windows and moves FastMCP, the notes, and the CI fixture to a separate Linux host.
+**🟢 Verified on December 8, 2026.** Ollama and the agent ran on Windows. FastMCP and the test note ran on a separate Arch Linux machine over the same Wi-Fi network. [Observed results and transcript excerpts](docs/PHYSICAL_MACHINE_VERIFICATION_20261208.md).
 
 ```mermaid
 flowchart LR
@@ -168,7 +168,7 @@ flowchart LR
         B["SSH client · local port 18001"]
         A -->|"MCP over loopback"| B
     end
-    subgraph server["Machine 2 · Linux host"]
+    subgraph server["Machine 2 · Arch Linux"]
         direction TB
         C["SSH server"]
         D["FastMCP · loopback port 18000"]
@@ -179,13 +179,13 @@ flowchart LR
     B -->|"SSH over the network"| C
     classDef client fill:#dbeafe,stroke:#2563eb,color:#102453
     classDef transport fill:#ede9fe,stroke:#7c3aed,color:#1f1147
-    classDef pending fill:#fef3c7,stroke:#d97706,color:#422006
+    classDef verified fill:#dcfce7,stroke:#16a34a,color:#14532d
     class A client
     class B,C transport
-    class D,E pending
+    class D,E verified
 ```
 
-1. **Linux host.** With Python 3.12, venv support, and SSH access already configured, clone the repository and start FastMCP on loopback:
+1. **Linux host.** With Python, venv support, and SSH access already configured (the Arch test used Python 3.14.10), clone the repository and start FastMCP on loopback:
 
    ```bash
    git clone https://github.com/anne500/local-agent-fastmcp.git
