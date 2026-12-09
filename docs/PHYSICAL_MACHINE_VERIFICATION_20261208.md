@@ -76,3 +76,13 @@ The failure occurred in `load_http_tools` while opening the HTTP session, before
 This checkpoint demonstrates a local Ollama agent discovering and calling an MCP tool on a separate physical host, together with the behavior when that connection becomes unavailable. The earlier Home Assistant CI evidence checks are documented in the README. This two-machine run specifically exercised note retrieval.
 
 The evidence consists of one successful note lookup and one failed startup after tunnel closure. It provides a reproducible deployment example for Build Release and Integration Engineering tools. Load capacity, repeated recovery, and remote CI diagnosis accuracy require their own measurements.
+
+## 🟠 Additional Arch server cleanup observation
+
+A subsequently supplied server transcript showed successful `POST /mcp` requests, an open `GET /mcp` stream, and `DELETE /mcp HTTP/1.1` returning `200 OK`. Immediately after the DELETE, the standalone Server-Sent Events writer logged `anyio.ClosedResourceError` while receiving from an internal memory stream.
+
+The sequence is consistent with a session cleanup race during client exit. The exact cause has not been reproduced or isolated. In MCP, DELETE terminates a session, and GET can carry a Server-Sent Events stream. The DELETE concerns the MCP session.
+
+The earlier successful note retrieval and closed-tunnel connection failure remain observed. Clean server session teardown is an open robustness issue. The supplied server excerpt does not establish whether the server continued accepting new sessions afterward.
+
+Protocol reference: [MCP Streamable HTTP session management](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#session-management).
