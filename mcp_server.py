@@ -67,6 +67,14 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8000, help="Loopback HTTP port")
     args = parser.parse_args()
     if args.http:
-        mcp.run(transport="http", host="127.0.0.1", port=args.port, show_banner=False)
+        # Each tool reads its inputs independently, so HTTP needs no session state.
+        mcp.run(
+            transport="http",
+            host="127.0.0.1",
+            port=args.port,
+            show_banner=False,
+            stateless_http=True,
+            json_response=True,
+        )
     else:
         mcp.run(transport="stdio", show_banner=False)

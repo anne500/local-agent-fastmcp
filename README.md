@@ -113,6 +113,8 @@ Enable either flag on its own if you only need one service. DeepWiki handles pub
 
 ### 🔌 Serve tools over HTTP
 
+The read-only tools use stateless Streamable HTTP with JSON responses. Each call reads its inputs independently. This configuration avoids the standalone SSE session-cleanup path observed in the two-machine test. Persistent server sessions and server-initiated notifications would require a different configuration. [Cleanup verification](docs/PHYSICAL_MACHINE_VERIFICATION_20261208.md#-http-cleanup-configuration-and-regression-test).
+
 Open two PowerShell windows in the project folder. Start the server in the first:
 
 ```powershell
@@ -238,6 +240,7 @@ The checked-in fixture comes from [Home Assistant BRI demo run 21890541227](http
 | `mcp_server.py` | Tool schemas, local note and fixture lookups, and transport selection. |
 | `agent_with_mcp.py` | Local Ollama agent, optional remote discovery, and tool-call transcript. |
 | `fixtures/home-assistant-run.json` | Saved GitHub Actions evidence with source URLs. |
+| `tests/test_http.py` | Three successive HTTP connections, discovery and tool results, client exit, and server-log checks. |
 | `tests/test_stdio.py` | Subprocess tests for discovery, lookups, note path validation, and adapter integration. |
 | `requirements.txt` | Dependency versions used for verification. |
 

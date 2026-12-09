@@ -81,8 +81,33 @@ The evidence consists of one successful note lookup and one failed startup after
 
 A subsequently supplied server transcript showed successful `POST /mcp` requests, an open `GET /mcp` stream, and `DELETE /mcp HTTP/1.1` returning `200 OK`. Immediately after the DELETE, the standalone Server-Sent Events writer logged `anyio.ClosedResourceError` while receiving from an internal memory stream.
 
-The sequence is consistent with a session cleanup race during client exit. The exact cause has not been reproduced or isolated. In MCP, DELETE terminates a session, and GET can carry a Server-Sent Events stream. The DELETE concerns the MCP session.
+The sequence is consistent with a session cleanup race during client exit. A later local regression test reproduced this cleanup error on Python 3.12 with the pinned FastMCP and MCP versions. In MCP, DELETE terminates a session, and GET can carry a Server-Sent Events stream. The DELETE concerns the MCP session.
 
-The earlier successful note retrieval and closed-tunnel connection failure remain observed. Clean server session teardown is an open robustness issue. The supplied server excerpt does not establish whether the server continued accepting new sessions afterward.
+The earlier successful note retrieval and closed-tunnel connection failure remain observed. A subsequent Windows lookup succeeded with call ID `b51888e4-a408-4d9c-8807-47d1bca29779`, and its Arch server log showed the same cleanup exception after DELETE. The user did not separately confirm the server process identity between those runs.
 
 Protocol reference: [MCP Streamable HTTP session management](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#session-management).
+
+
+## 🔧 HTTP cleanup configuration and regression test
+
+**🟢 Automated regression passed. 🟠 Live Arch verification of the updated configuration is pending.**
+
+The original HTTP configuration reproduced the standalone SSE writer error during each of three successive client exits on a single Linux Python 3.12 server process. All lookups completed, and the server accepted the subsequent connections. The regression assertion failed because the server log contained `ClosedResourceError`.
+
+The HTTP entry point now sets `stateless_http=True` and `json_response=True`. The four tools read their inputs independently, which allows request-scoped transports and JSON responses. The configuration avoids the persistent SSE session teardown that produced the exception. This is a project configuration remedy. The underlying SDK cleanup path has not been patched.
+
+The test in `tests/test_http.py` launches the normal HTTP CLI and uses the agent's own `load_http_tools` function for three successive client connections to the same process. Each connection checks all four tool names, a word count, a note read, and known and missing CI records. The test closes each client, checks server liveness, and scans the server log through shutdown for the SSE writer error, `ClosedResourceError`, and tracebacks.
+
+With the new configuration, the HTTP regression and the three existing stdio tests passed:
+
+```text
+Ran 4 tests in 6.252s
+
+OK
+```
+
+Validation used Linux Python 3.12.16, FastMCP 3.4.11, MCP 1.30.0, and the pinned project dependencies. The HTTP regression calls tools directly through the same adapter function as the agent. It does not invoke Ollama.
+
+To finish live validation, pull the change on Arch, run all four tests, restart its HTTP server, reconnect the Windows agent through SSH, read `physical-host`, and exit. Inspect the Arch log for a clean client exit. Repeat once against the same server process.
+
+Reference: [FastMCP stateless HTTP configuration](https://gofastmcp.com/docs/deployment/http#enabling-stateless-mode).
