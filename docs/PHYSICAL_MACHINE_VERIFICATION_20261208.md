@@ -90,7 +90,7 @@ Protocol reference: [MCP Streamable HTTP session management](https://modelcontex
 
 ## 🔧 HTTP cleanup configuration and regression test
 
-**🟢 Automated regression passed. 🟠 Live Arch verification of the updated configuration is pending.**
+**🟢 Automated regression passed on Linux Python 3.12 and Arch Python 3.14. 🟠 One Windows client connection-reset observation remains open.**
 
 The original HTTP configuration reproduced the standalone SSE writer error during each of three successive client exits on a single Linux Python 3.12 server process. All lookups completed, and the server accepted the subsequent connections. The regression assertion failed because the server log contained `ClosedResourceError`.
 
@@ -108,6 +108,23 @@ OK
 
 Validation used Linux Python 3.12.16, FastMCP 3.4.11, MCP 1.30.0, and the pinned project dependencies. The HTTP regression calls tools directly through the same adapter function as the agent. It does not invoke Ollama.
 
-To finish live validation, pull the change on Arch, run all four tests, restart its HTTP server, reconnect the Windows agent through SSH, read `physical-host`, and exit. Inspect the Arch log for a clean client exit. Repeat once against the same server process.
+The later Arch transcript confirms that the updated configuration ran on the physical host. A focused Windows exit check remains to establish whether the reset repeats while the Arch server and SSH tunnel stay running throughout.
 
 Reference: [FastMCP stateless HTTP configuration](https://gofastmcp.com/docs/deployment/http#enabling-stateless-mode).
+
+## 🖥️ Arch validation of the configuration change
+
+The later supplied Arch transcript records a fast-forward from `d9cb993` to `62c35af`, followed by two passing runs:
+
+| Arch run | Automated result | HTTP server process |
+| --- | --- | --- |
+| First updated run | 4 tests passed in 6.819 seconds | PID 9340 |
+| Second updated run | 4 tests passed in 7.029 seconds | PID 9494 |
+
+Both HTTP servers explicitly reported stateless mode and handled POST requests successfully. No standalone SSE writer exception appears in either updated server excerpt. Each server was then stopped manually with Ctrl+C. Uvicorn logged application shutdown completion and process exit, followed by a Python `CancelledError` / `KeyboardInterrupt` traceback from the interruption.
+
+The original PID 5384 also handled another request sequence after its initial SSE cleanup error, before its recorded Ctrl+C shutdown. This supplies process continuity evidence for that earlier recovery observation.
+
+The Windows follow-up supplied two new successful lookup call IDs, `ca507bcc-72c4-4cee-b749-d1617c11eb24` and `394cccab-3580-42bb-9454-2706272fd892`, each returning the Arch note accurately. After the last exit, Windows logged `ConnectionResetError: [WinError 10054]` from `_ProactorBasePipeTransport._call_connection_lost`.
+
+The combined excerpts do not establish whether the Arch Ctrl+C shutdown happened before, during, or after that Windows exit. The cause of the Windows reset is therefore unresolved. The focused remaining check keeps FastMCP and the SSH tunnel running until the Windows agent has exited and returned to PowerShell, then inspects the client and server logs.
