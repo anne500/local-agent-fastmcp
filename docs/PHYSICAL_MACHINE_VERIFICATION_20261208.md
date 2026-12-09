@@ -90,7 +90,7 @@ Protocol reference: [MCP Streamable HTTP session management](https://modelcontex
 
 ## 🔧 HTTP cleanup configuration and regression test
 
-**🟢 Automated regression passed on Linux Python 3.12 and Arch Python 3.14. 🟠 One Windows client connection-reset observation remains open.**
+**🟢 Automated regression passed on Linux Python 3.12 and Arch Python 3.14. 🟢 A controlled Windows lookup and exit completed cleanly. 🟠 The earlier intermittent Windows reset has an unresolved cause.**
 
 The original HTTP configuration reproduced the standalone SSE writer error during each of three successive client exits on a single Linux Python 3.12 server process. All lookups completed, and the server accepted the subsequent connections. The regression assertion failed because the server log contained `ClosedResourceError`.
 
@@ -108,7 +108,7 @@ OK
 
 Validation used Linux Python 3.12.16, FastMCP 3.4.11, MCP 1.30.0, and the pinned project dependencies. The HTTP regression calls tools directly through the same adapter function as the agent. It does not invoke Ollama.
 
-The later Arch transcript confirms that the updated configuration ran on the physical host. A focused Windows exit check remains to establish whether the reset repeats while the Arch server and SSH tunnel stay running throughout.
+The later Arch transcript confirms that the updated configuration ran on the physical host. The focused follow-up below records a clean Windows exit and an Arch request log without the SSE exception.
 
 Reference: [FastMCP stateless HTTP configuration](https://gofastmcp.com/docs/deployment/http#enabling-stateless-mode).
 
@@ -127,4 +127,20 @@ The original PID 5384 also handled another request sequence after its initial SS
 
 The Windows follow-up supplied two new successful lookup call IDs, `ca507bcc-72c4-4cee-b749-d1617c11eb24` and `394cccab-3580-42bb-9454-2706272fd892`, each returning the Arch note accurately. After the last exit, Windows logged `ConnectionResetError: [WinError 10054]` from `_ProactorBasePipeTransport._call_connection_lost`.
 
-The combined excerpts do not establish whether the Arch Ctrl+C shutdown happened before, during, or after that Windows exit. The cause of the Windows reset is therefore unresolved. The focused remaining check keeps FastMCP and the SSH tunnel running until the Windows agent has exited and returned to PowerShell, then inspects the client and server logs.
+The combined excerpts do not establish whether the Arch Ctrl+C shutdown happened before, during, or after that Windows exit. The cause of the Windows reset is therefore unresolved. A subsequent controlled check completed successfully, as recorded below.
+
+## ✅ Controlled Windows exit and Arch server log
+
+The next Windows transcript recorded a successful `physical-host` lookup with call ID `a9b2e01d-3605-4613-848e-b7536838ccc5`. The matching result contained `"status":"found"` and the exact Arch note. Qwen quoted it accurately. After `exit`, the transcript returned to PowerShell without a traceback.
+
+The corresponding supplied Arch excerpt recorded startup in stateless mode at `12/08/26 17:48:10`, server PID `10452`, and four POST requests with statuses `200`, `202`, `200`, and `200`. No SSE cleanup error, server shutdown, or traceback appears in that excerpt.
+
+| Check | Outcome |
+| --- | --- |
+| Discover four MCP tools through SSH | 🟢 Passed |
+| Read the note stored on Arch | 🟢 Passed |
+| Quote the returned note accurately | 🟢 Passed |
+| Return to Windows PowerShell after exit | 🟢 Clean in this run |
+| Supplied Arch log after the lookup | 🟢 No cleanup exception shown |
+
+This completes the planned controlled follow-up for this checkpoint. The earlier Windows `WinError 10054` did not recur in this run. Its cause remains unresolved, and one clean run does not establish that an intermittent reset can never recur.
